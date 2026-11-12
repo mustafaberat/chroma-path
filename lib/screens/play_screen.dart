@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -15,6 +16,10 @@ import '../game/rules.dart';
 import '../l10n/app_localizations.dart';
 import '../services/audio_service.dart';
 import '../services/progress_store.dart';
+import '../ui/cafe_assets.dart';
+import '../ui/cafe_button.dart';
+import '../ui/cafe_images.dart';
+import '../ui/cafe_scaffold.dart';
 import '../widgets/flow_board.dart';
 
 class PlayScreen extends StatefulWidget {
@@ -34,6 +39,10 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
   AudioService? _audio;
   int? _strokeColor;
   int? _hintCell;
+  List<int> _hintCells = const [];
+  int? _hintColor;
+  String? _hintFlavor;
+  String? _hintDirection;
   int? _flashCell;
   int? _lastReject;
   int _hints = 0;
@@ -50,6 +59,8 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
   Board get _board => _boardField ?? _level.empty;
 
   set _board(Board value) => _boardField = value;
+
+  bool get _isLastLevel => widget.levelIndex + 1 >= Levels.all.length;
 
   @override
   void initState() {
@@ -104,108 +115,118 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context).textTheme;
-    final wide = MediaQuery.sizeOf(context).width >= AppDimens.wide;
-    final hintColor = _colorOf(_hintCell);
     final finger = _strokeColor == null || _board.paths[_strokeColor!].isEmpty ? null : _board.paths[_strokeColor!].last;
+    final remainingHints = (3 - _hints).clamp(0, 99);
 
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _leave();
       },
-      child: Scaffold(
-        body: SafeArea(
-          child: Stack(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 0, 8, AppDimens.page),
-                child: Column(
-                  children: [
-                    SizedBox(
-                      height: 56,
-                      child: Row(
-                        children: [
-                          IconButton(
-                            onPressed: _leave,
-                            icon: const Icon(Icons.chevron_left_rounded, size: 32),
-                            tooltip: l10n.back,
-                            color: AppColors.ink,
-                          ),
-                          Expanded(
-                            child: Text(
-                              l10n.levelLabel(_level.id),
-                              style: theme.titleLarge?.copyWith(fontSize: 22),
-                            ),
-                          ),
-                          IconButton(
-                            onPressed: _history.isEmpty || _solved ? null : _undo,
-                            icon: const Icon(Icons.undo_rounded, size: 22),
-                            tooltip: l10n.undo,
-                            color: AppColors.ink,
-                          ),
-                          IconButton(
-                            onPressed: _solved ? null : _hint,
-                            icon: Icon(
-                              Icons.lightbulb_outline_rounded,
-                              color: _solved ? AppColors.faint : AppColors.gold,
-                              size: 22,
-                            ),
-                            tooltip: l10n.hint,
-                          ),
-                          IconButton(
-                            onPressed: _solved || !_dirty ? null : _askReset,
-                            icon: const Icon(Icons.refresh_rounded, size: 22),
-                            tooltip: l10n.reset,
-                            color: AppColors.ink,
-                          ),
-                        ],
-                      ),
-                    ),
-                    Expanded(
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(maxWidth: wide ? 560 : 520),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            child: FlowBoardView(
-                              board: _board,
-                              hintCell: _hintCell,
-                              hintColor: hintColor,
-                              flashCell: _flashCell,
-                              fingerCell: finger,
-                              interactive: !_solved,
-                              label: l10n.boardLabel,
-                              onDown: _down,
-                              onMove: _move,
-                              onUp: _up,
-                            ),
+      child: CafeScaffold(
+        body: Stack(
+          children: [
+            Column(
+              children: [
+                SizedBox(
+                  height: 48,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Row(
+                      children: [
+                        CafeHudButton(
+                          asset: CafeAssets.hudBack,
+                          onPressed: _leave,
+                          tooltip: l10n.back,
+                        ),
+                        Expanded(
+                          child: Text(
+                            l10n.levelLabel(_level.id),
+                            textAlign: TextAlign.center,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: CafeFonts.paytone(size: 18),
                           ),
                         ),
-                      ),
+                        CafeHudButton(
+                          asset: CafeAssets.hudUndo,
+                          onPressed: _history.isEmpty || _solved ? null : _undo,
+                          tooltip: l10n.undo,
+                          enabled: _history.isNotEmpty && !_solved,
+                        ),
+                        CafeHudButton(
+                          asset: CafeAssets.hudBulb,
+                          onPressed: _solved ? null : _hint,
+                          tooltip: l10n.hint,
+                          enabled: !_solved,
+                          badge: _solved ? null : '$remainingHints',
+                        ),
+                        CafeHudButton(
+                          asset: CafeAssets.hudReset,
+                          onPressed: _solved || !_dirty ? null : _askReset,
+                          tooltip: l10n.reset,
+                          enabled: !_solved && _dirty,
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
-              ),
-              if (_solved)
-                Positioned.fill(
-                  child: ColoredBox(
-                    color: AppColors.scrim,
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
                     child: Center(
-                      child: FadeTransition(
-                        opacity: _win,
-                        child: _ClearCard(
-                          title: l10n.levelClear,
-                          stars: _earned,
-                          nextLabel: widget.levelIndex + 1 >= Levels.all.length ? l10n.levels : l10n.nextLevel,
-                          onNext: () => unawaited(_next()),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 420),
+                        child: FlowBoardView(
+                          board: _board,
+                          hintCells: _hintCells,
+                          hintCell: _hintCell,
+                          hintColor: _hintColor,
+                          flashCell: _flashCell,
+                          fingerCell: finger,
+                          interactive: !_solved,
+                          label: l10n.boardLabel,
+                          onDown: _down,
+                          onMove: _move,
+                          onUp: _up,
                         ),
                       ),
                     ),
                   ),
                 ),
-            ],
-          ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+                  child: _hintCells.isNotEmpty
+                      ? _HintBanner(
+                          message: l10n.hintPull(_hintFlavor ?? '', _hintDirection ?? ''),
+                          left: l10n.hintsLeft((3 - _hints).clamp(0, 99)),
+                          flipChef: true,
+                        )
+                      : _TipBanner(message: l10n.playTip),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+                  child: _FlavorBar(board: _board, level: _level),
+                ),
+              ],
+            ),
+            if (_solved)
+              Positioned.fill(
+                child: FadeTransition(
+                  opacity: _win,
+                  child: _isLastLevel
+                      ? _AllClearOverlay(
+                          onReplay: () => unawaited(_replay()),
+                          onHome: _leave,
+                        )
+                      : _WinOverlay(
+                          stars: _earned,
+                          onNext: () => unawaited(_next()),
+                          onHome: _leave,
+                        ),
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -213,12 +234,12 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
 
   bool get _dirty => _board.paths.any((path) => path.isNotEmpty);
 
-  int? _colorOf(int? cell) {
-    if (cell == null) return null;
-    for (var color = 0; color < _level.flows.length; color++) {
-      if (_level.flows[color].contains(cell)) return color;
-    }
-    return null;
+  void _clearHint() {
+    _hintCell = null;
+    _hintCells = const [];
+    _hintColor = null;
+    _hintFlavor = null;
+    _hintDirection = null;
   }
 
   void _down(int cell) {
@@ -239,7 +260,7 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
     setState(() {
       _board = next;
       _strokeColor = color;
-      _hintCell = null;
+      _clearHint();
     });
   }
 
@@ -280,7 +301,7 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
     }
     setState(() {
       _board = board;
-      _hintCell = null;
+      _clearHint();
     });
   }
 
@@ -294,7 +315,7 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
     if (_history.isEmpty || _solved) return;
     setState(() {
       _board = _history.removeLast();
-      _hintCell = null;
+      _clearHint();
       _strokeColor = null;
     });
     _audio?.playTap();
@@ -302,34 +323,168 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
   }
 
   void _hint() {
-    final cell = HintSystem.nextCell(_level, _board);
-    if (cell == null || _solved) return;
+    if (_solved) return;
+    final info = _hintInfo();
+    if (info == null) return;
+    final l10n = AppLocalizations.of(context);
     setState(() {
       _hints += 1;
-      _hintCell = cell;
+      _hintCell = info.cells.first;
+      _hintCells = info.cells;
+      _hintColor = info.color;
+      _hintFlavor = _flavorName(l10n, info.color);
+      _hintDirection = _dirName(l10n, info.direction);
     });
     _audio?.playTap();
     _saveDraft();
   }
 
+  _HintInfo? _hintInfo() {
+    final cell = HintSystem.nextCell(_level, _board);
+    if (cell == null) return null;
+    for (var color = 0; color < _level.colorCount; color++) {
+      final solution = _level.flows[color];
+      final player = _board.paths[color];
+      for (final source in [solution, solution.reversed.toList()]) {
+        final prefix = _prefixLen(source, player);
+        final nextIndex = prefix == 0 && source.length > 1 ? 1 : prefix;
+        if (nextIndex >= source.length) continue;
+        if (source[nextIndex] != cell) continue;
+        final cells = <int>[];
+        for (var i = nextIndex; i < source.length && cells.length < 3; i++) {
+          cells.add(source[i]);
+        }
+        final from = prefix == 0 ? source.first : source[prefix - 1 < 0 ? 0 : prefix - 1];
+        // Direction from current tip (or start) toward first hint cell.
+        final origin = player.isEmpty ? source.first : player.last;
+        final direction = _directionOf(origin, cell, _level.size);
+        return _HintInfo(color: color, cells: cells, direction: direction, from: from);
+      }
+    }
+    return _HintInfo(color: 0, cells: [cell], direction: _Dir.up, from: cell);
+  }
+
+  int _prefixLen(List<int> solution, List<int> player) {
+    if (player.isEmpty || solution.isEmpty || player.first != solution.first) return 0;
+    var count = 0;
+    final limit = player.length < solution.length ? player.length : solution.length;
+    for (var i = 0; i < limit; i++) {
+      if (player[i] != solution[i]) break;
+      count++;
+    }
+    return count;
+  }
+
+  _Dir _directionOf(int from, int to, int size) {
+    final fr = from ~/ size;
+    final fc = from % size;
+    final tr = to ~/ size;
+    final tc = to % size;
+    final dr = tr - fr;
+    final dc = tc - fc;
+    if (dr.abs() >= dc.abs()) return dr > 0 ? _Dir.down : _Dir.up;
+    return dc > 0 ? _Dir.right : _Dir.left;
+  }
+
+  String _flavorName(AppLocalizations l10n, int color) {
+    return switch (color % 3) {
+      1 => l10n.flavorMint,
+      2 => l10n.flavorLemon,
+      _ => l10n.flavorStrawberry,
+    };
+  }
+
+  String _dirName(AppLocalizations l10n, _Dir dir) {
+    return switch (dir) {
+      _Dir.up => l10n.dirUp,
+      _Dir.down => l10n.dirDown,
+      _Dir.left => l10n.dirLeft,
+      _Dir.right => l10n.dirRight,
+    };
+  }
+
   Future<void> _askReset() async {
     final l10n = AppLocalizations.of(context);
-    final clear = await showDialog<bool>(
+    final clear = await showGeneralDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.clearBoard),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.cancel)),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(l10n.clearBoardYes)),
-        ],
-      ),
+      barrierDismissible: true,
+      barrierLabel: 'reset',
+      barrierColor: Colors.transparent,
+      pageBuilder: (context, anim, secondary) {
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                child: Image.asset(CafeAssets.overlayDim, fit: BoxFit.cover),
+              ),
+            ),
+            Center(
+              child: Material(
+                color: Colors.transparent,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 28),
+                  child: NineSlice(
+                    asset: CafeAssets.panelCard,
+                    center: CafeSlices.panelCard,
+                    padding: const EdgeInsets.fromLTRB(18, 22, 18, 22),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Image.asset(CafeAssets.iconResetLg, width: 36, height: 36),
+                        const SizedBox(height: 10),
+                        Text(l10n.clearBoard, textAlign: TextAlign.center, style: CafeFonts.paytone(size: 22)),
+                        const SizedBox(height: 6),
+                        Text(
+                          l10n.resetCreamPaths,
+                          textAlign: TextAlign.center,
+                          style: CafeFonts.baloo(size: 14, weight: FontWeight.w600, color: AppColors.muted),
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: CafeButton(
+                                style: CafeBtnStyle.panel,
+                                size: CafeBtnSize.half,
+                                label: l10n.cancel,
+                                onPressed: () => Navigator.of(context).pop(false),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: CafeButton(
+                                size: CafeBtnSize.half,
+                                label: l10n.clearBoardYes,
+                                onPressed: () => Navigator.of(context).pop(true),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              right: 8,
+              bottom: 24,
+              child: ChefShadow(
+                height: 130,
+                child: Image.asset(CafeAssets.chefPoint, height: 130),
+              ),
+            ),
+          ],
+        );
+      },
     );
     if (clear != true || !mounted || _solved) return;
     _history.add(_board);
     setState(() {
       _board = Rules.cleared(_board);
       _resets += 1;
-      _hintCell = null;
+      _clearHint();
       _strokeColor = null;
     });
     _audio?.playTap();
@@ -356,7 +511,7 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
       _solved = true;
       _earned = stars;
       _strokeColor = null;
-      _hintCell = null;
+      _clearHint();
     });
     final reduce = AppScope.read(context).settings.reduceMotionFor(context);
     if (reduce) {
@@ -386,6 +541,12 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
     Navigator.of(context).pushReplacementNamed(AppRoutes.play, arguments: next);
   }
 
+  Future<void> _replay() async {
+    await AppScope.read(context).ads.showInterstitial();
+    if (!mounted) return;
+    Navigator.of(context).pushReplacementNamed(AppRoutes.play, arguments: 0);
+  }
+
   void _leave() {
     if (!_solved && !_loggedQuit) {
       _loggedQuit = true;
@@ -410,75 +571,366 @@ class _PlayScreenState extends State<PlayScreen> with SingleTickerProviderStateM
   }
 }
 
-class _ClearCard extends StatelessWidget {
-  const _ClearCard({
-    required this.title,
-    required this.stars,
-    required this.nextLabel,
-    required this.onNext,
-  });
+enum _Dir { up, down, left, right }
 
-  final String title;
-  final int stars;
-  final String nextLabel;
-  final VoidCallback onNext;
+class _HintInfo {
+  const _HintInfo({required this.color, required this.cells, required this.direction, required this.from});
+
+  final int color;
+  final List<int> cells;
+  final _Dir direction;
+  final int from;
+}
+
+class _TipBanner extends StatelessWidget {
+  const _TipBanner({required this.message});
+
+  final String message;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context).textTheme;
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 340),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: const [BoxShadow(color: Color(0x286B4632), blurRadius: 24, offset: Offset(0, 12))],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(24),
+    return NineSlice(
+      asset: CafeAssets.panelCard,
+      center: CafeSlices.panelCard,
+      height: 72,
+      padding: const EdgeInsets.fromLTRB(6, 8, 12, 12),
+      child: Row(
+        children: [
+          Image.asset(CafeAssets.chefPoint, height: 64),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(message, style: CafeFonts.baloo(size: 13, weight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HintBanner extends StatelessWidget {
+  const _HintBanner({required this.message, required this.left, this.flipChef = false});
+
+  final String message;
+  final String left;
+  final bool flipChef;
+
+  @override
+  Widget build(BuildContext context) {
+    final chef = Image.asset(CafeAssets.chefPoint, height: 78);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(
           child: Column(
-            mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                height: 6,
-                width: double.infinity,
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [AppColors.berry, Color(0xFFE89A5A), AppColors.gold],
-                    stops: [0.0, 0.5, 1.0],
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(28, 28, 28, 24),
+              Image.asset(CafeAssets.panelHintTail, width: 22, height: 18),
+              NineSlice(
+                asset: CafeAssets.panelHint,
+                center: CafeSlices.panelHint,
+                height: 78,
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(title, style: theme.titleLarge?.copyWith(fontSize: 26), textAlign: TextAlign.center),
-                    const SizedBox(height: 16),
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        for (var i = 0; i < 3; i++)
-                          Icon(
-                            i < stars ? Icons.star_rounded : Icons.star_border_rounded,
-                            color: i < stars ? AppColors.gold : AppColors.faint,
-                            size: 40,
-                          ),
+                        Image.asset(CafeAssets.iconBulb, width: 18, height: 18),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(message, style: CafeFonts.baloo(size: 14)),
+                        ),
                       ],
                     ),
-                    const SizedBox(height: 24),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(onPressed: onNext, child: Text(nextLabel)),
-                    ),
+                    const SizedBox(height: 2),
+                    Text(left, style: CafeFonts.baloo(size: 12, weight: FontWeight.w600, color: AppColors.muted)),
                   ],
                 ),
               ),
             ],
           ),
         ),
+        Transform(
+          alignment: Alignment.center,
+          transform: Matrix4.identity()..scaleByDouble(flipChef ? -1.0 : 1.0, 1, 1, 1),
+          child: chef,
+        ),
+      ],
+    );
+  }
+}
+
+class _FlavorBar extends StatelessWidget {
+  const _FlavorBar({required this.board, required this.level});
+
+  final Board board;
+  final FlowLevel level;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return NineSlice(
+      asset: CafeAssets.panelFlavorBar,
+      center: CafeSlices.flavorBar,
+      height: 40,
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 10),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var color = 0; color < level.colorCount; color++) ...[
+              if (color > 0) const SizedBox(width: 10),
+              _FlavorChip(
+                color: color,
+                label: switch (color % 3) {
+                  1 => l10n.flavorMint,
+                  2 => l10n.flavorLemon,
+                  _ => l10n.flavorStrawberry,
+                },
+                done: Rules.connects(board, color) && board.paths[color].length == level.flows[color].length,
+              ),
+            ],
+          ],
+        ),
       ),
+    );
+  }
+}
+
+class _FlavorChip extends StatelessWidget {
+  const _FlavorChip({required this.color, required this.label, required this.done});
+
+  final int color;
+  final String label;
+  final bool done;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Stack(
+          alignment: Alignment.center,
+          children: [
+            Image.asset(CafeAssets.chip(color), width: 22, height: 22),
+            if (done) Image.asset(CafeAssets.iconCheckWhite, width: 10, height: 8),
+          ],
+        ),
+        const SizedBox(width: 4),
+        Text(
+          done ? label : label,
+          style: CafeFonts.baloo(
+            size: 12,
+            weight: FontWeight.w700,
+            color: done ? AppColors.ink : AppColors.muted,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _WinOverlay extends StatelessWidget {
+  const _WinOverlay({required this.stars, required this.onNext, required this.onHome});
+
+  final int stars;
+  final VoidCallback onNext;
+  final VoidCallback onHome;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const CafeBackground(),
+        Image.asset(CafeAssets.overlayRays, fit: BoxFit.cover),
+        Image.asset(CafeAssets.overlayConfettiWin, fit: BoxFit.cover),
+        SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+            child: Column(
+              children: [
+                const Spacer(flex: 1),
+                Text(
+                  l10n.levelClear,
+                  textAlign: TextAlign.center,
+                  style: CafeFonts.paytone(
+                    size: 40,
+                    color: AppColors.berry,
+                    shadows: const [
+                      Shadow(color: Colors.white, blurRadius: 0, offset: Offset(0, 2)),
+                      Shadow(color: Colors.white, blurRadius: 0, offset: Offset(2, 0)),
+                      Shadow(color: Colors.white, blurRadius: 0, offset: Offset(-2, 0)),
+                      Shadow(color: Colors.white, blurRadius: 0, offset: Offset(0, -2)),
+                      Shadow(color: Colors.white, blurRadius: 0, offset: Offset(1, 1)),
+                      Shadow(color: Colors.white, blurRadius: 0, offset: Offset(-1, -1)),
+                    ],
+                  ),
+                ),
+                Text(l10n.delicious, style: CafeFonts.baloo(size: 16, color: AppColors.ink)),
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (var i = 0; i < 3; i++)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Opacity(
+                          opacity: i < stars ? 1 : 0.35,
+                          child: Image.asset(CafeAssets.iconStarLg, width: i == 1 ? 44 : 36, height: i == 1 ? 44 : 36),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  flex: 5,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Transform.rotate(
+                        angle: 6 * 3.14159265 / 180,
+                        child: Image.asset(CafeAssets.boardWinRotated, fit: BoxFit.contain),
+                      ),
+                      Positioned(
+                        left: 0,
+                        bottom: 10,
+                        child: ChefShadow(
+                          height: 180,
+                          child: Image.asset(CafeAssets.chefWin, height: 180),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                CafeButton(
+                  label: l10n.nextServing,
+                  onPressed: onNext,
+                  icon: Image.asset(CafeAssets.iconPlay, width: 16, height: 16),
+                ),
+                const SizedBox(height: 8),
+                CafeButton(
+                  style: CafeBtnStyle.panel,
+                  label: l10n.home,
+                  onPressed: onHome,
+                  icon: Image.asset(CafeAssets.iconHome, width: 18, height: 18),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AllClearOverlay extends StatelessWidget {
+  const _AllClearOverlay({required this.onReplay, required this.onHome});
+
+  final VoidCallback onReplay;
+  final VoidCallback onHome;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const CafeBackground(),
+        Image.asset(CafeAssets.overlayRays, fit: BoxFit.cover),
+        Image.asset(CafeAssets.overlayConfettiAll, fit: BoxFit.cover),
+        SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+            child: Column(
+              children: [
+                Text(
+                  l10n.allClear,
+                  textAlign: TextAlign.center,
+                  style: CafeFonts.paytone(
+                    size: 34,
+                    color: AppColors.berry,
+                    shadows: const [
+                      Shadow(color: Colors.white, blurRadius: 0, offset: Offset(0, 2)),
+                      Shadow(color: Colors.white, blurRadius: 0, offset: Offset(2, 0)),
+                      Shadow(color: Colors.white, blurRadius: 0, offset: Offset(-2, 0)),
+                      Shadow(color: Colors.white, blurRadius: 0, offset: Offset(0, -2)),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(l10n.chef100, textAlign: TextAlign.center, style: CafeFonts.baloo(size: 15)),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      for (final entry in [
+                        (angle: -6.0, dx: -18.0, dy: 10.0),
+                        (angle: 5.0, dx: 10.0, dy: -4.0),
+                        (angle: -2.0, dx: 0.0, dy: 0.0),
+                      ])
+                        Transform.translate(
+                          offset: Offset(entry.dx, entry.dy),
+                          child: Transform.rotate(
+                            angle: entry.angle * 3.14159265 / 180,
+                            child: Image.asset(CafeAssets.boardStack, height: 150),
+                          ),
+                        ),
+                      Positioned(
+                        left: 8,
+                        top: 24,
+                        child: SizedBox(
+                          width: 110,
+                          height: 110,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Image.asset(CafeAssets.burstGold, fit: BoxFit.contain),
+                              Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text('100', style: CafeFonts.luckiest(size: 28)),
+                                  Text(l10n.levelsBadge, style: CafeFonts.luckiest(size: 14)),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: Transform(
+                          alignment: Alignment.center,
+                          transform: Matrix4.identity()..scaleByDouble(-1.0, 1, 1, 1),
+                          child: ChefShadow(
+                            height: 170,
+                            child: Image.asset(CafeAssets.chefAll, height: 170),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                CafeButton(
+                  label: l10n.playAgain,
+                  onPressed: onReplay,
+                  icon: Image.asset(CafeAssets.iconReset, width: 18, height: 18),
+                ),
+                const SizedBox(height: 8),
+                CafeButton(
+                  style: CafeBtnStyle.panel,
+                  label: l10n.home,
+                  onPressed: onHome,
+                  icon: Image.asset(CafeAssets.iconHome, width: 18, height: 18),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -123,7 +123,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeTagline.
   ///
   /// In en, this message translates to:
-  /// **'Connect every color.'**
+  /// **'Is the waffle full?'**
   String get homeTagline;
 
   /// No description provided for @play.
@@ -153,7 +153,7 @@ abstract class AppLocalizations {
   /// No description provided for @howToLine.
   ///
   /// In en, this message translates to:
-  /// **'Connect two matching dots!'**
+  /// **'Connect matching flavors so the waffle fills up.'**
   String get howToLine;
 
   /// No description provided for @skip.
@@ -189,13 +189,13 @@ abstract class AppLocalizations {
   /// No description provided for @levelClear.
   ///
   /// In en, this message translates to:
-  /// **'Waffle topped!'**
+  /// **'Waffle filled!'**
   String get levelClear;
 
   /// No description provided for @allClear.
   ///
   /// In en, this message translates to:
-  /// **'All waffles topped!'**
+  /// **'Every waffle filled!'**
   String get allClear;
 
   /// No description provided for @playAgain.
@@ -399,14 +399,158 @@ abstract class AppLocalizations {
   /// No description provided for @clearBoard.
   ///
   /// In en, this message translates to:
-  /// **'Clear the board?'**
+  /// **'Wipe this waffle?'**
   String get clearBoard;
 
   /// No description provided for @clearBoardYes.
   ///
   /// In en, this message translates to:
-  /// **'Clear'**
+  /// **'Wipe'**
   String get clearBoardYes;
+
+  /// No description provided for @delicious.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks delicious!'**
+  String get delicious;
+
+  /// No description provided for @chef100.
+  ///
+  /// In en, this message translates to:
+  /// **'100 servings from the chef!'**
+  String get chef100;
+
+  /// No description provided for @nextServing.
+  ///
+  /// In en, this message translates to:
+  /// **'Next serving'**
+  String get nextServing;
+
+  /// No description provided for @gotIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get gotIt;
+
+  /// No description provided for @resetCreamPaths.
+  ///
+  /// In en, this message translates to:
+  /// **'All cream paths will be cleared.'**
+  String get resetCreamPaths;
+
+  /// No description provided for @hintsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} hints left'**
+  String hintsLeft(int n);
+
+  /// No description provided for @hintPull.
+  ///
+  /// In en, this message translates to:
+  /// **'Hint: Pull {flavor} {direction}!'**
+  String hintPull(String flavor, String direction);
+
+  /// No description provided for @flavorStrawberry.
+  ///
+  /// In en, this message translates to:
+  /// **'Strawberry'**
+  String get flavorStrawberry;
+
+  /// No description provided for @flavorMint.
+  ///
+  /// In en, this message translates to:
+  /// **'Mint'**
+  String get flavorMint;
+
+  /// No description provided for @flavorLemon.
+  ///
+  /// In en, this message translates to:
+  /// **'Lemon'**
+  String get flavorLemon;
+
+  /// No description provided for @dirUp.
+  ///
+  /// In en, this message translates to:
+  /// **'up'**
+  String get dirUp;
+
+  /// No description provided for @dirDown.
+  ///
+  /// In en, this message translates to:
+  /// **'down'**
+  String get dirDown;
+
+  /// No description provided for @dirLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'left'**
+  String get dirLeft;
+
+  /// No description provided for @dirRight.
+  ///
+  /// In en, this message translates to:
+  /// **'right'**
+  String get dirRight;
+
+  /// No description provided for @wafflesReady.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} waffles ready'**
+  String wafflesReady(int n);
+
+  /// No description provided for @nextLevelCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: Level {n}'**
+  String nextLevelCue(int n);
+
+  /// No description provided for @sizeTab.
+  ///
+  /// In en, this message translates to:
+  /// **'{n}×{n}'**
+  String sizeTab(int n);
+
+  /// No description provided for @playTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect matching flavors so the waffle fills up.'**
+  String get playTip;
+
+  /// No description provided for @howtoRuleConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect two dots of the same color'**
+  String get howtoRuleConnect;
+
+  /// No description provided for @howtoRuleNoCross.
+  ///
+  /// In en, this message translates to:
+  /// **'Paths never cross'**
+  String get howtoRuleNoCross;
+
+  /// No description provided for @howtoRuleFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill every square'**
+  String get howtoRuleFill;
+
+  /// No description provided for @howtoHintTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Stuck? Tap the lightbulb!'**
+  String get howtoHintTip;
+
+  /// No description provided for @home.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get home;
+
+  /// No description provided for @levelsBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'LEVEL'**
+  String get levelsBadge;
 }
 
 class _AppLocalizationsDelegate

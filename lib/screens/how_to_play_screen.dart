@@ -7,9 +7,11 @@ import '../analytics/analytics_service.dart';
 import '../app_scope.dart';
 import '../config/app_config.dart';
 import '../config/tokens.dart';
-import '../game/model.dart';
 import '../l10n/app_localizations.dart';
-import '../widgets/flow_board.dart';
+import '../ui/cafe_assets.dart';
+import '../ui/cafe_button.dart';
+import '../ui/cafe_images.dart';
+import '../ui/cafe_scaffold.dart';
 
 class HowToPlayScreen extends StatefulWidget {
   const HowToPlayScreen({required this.firstRun, super.key});
@@ -20,19 +22,7 @@ class HowToPlayScreen extends StatefulWidget {
   State<HowToPlayScreen> createState() => _HowToPlayScreenState();
 }
 
-class _HowToPlayScreenState extends State<HowToPlayScreen> with SingleTickerProviderStateMixin {
-  static final FlowLevel _demo = FlowLevel(
-    id: 0,
-    size: 4,
-    flows: const [
-      [0, 1],
-      [15, 14],
-    ],
-  );
-
-  late final AnimationController _loop =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 3200));
-
+class _HowToPlayScreenState extends State<HowToPlayScreen> {
   @override
   void initState() {
     super.initState();
@@ -42,68 +32,103 @@ class _HowToPlayScreenState extends State<HowToPlayScreen> with SingleTickerProv
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final reduce = AppScope.of(context).settings.reduceMotionFor(context);
-    if (reduce) {
-      _loop.stop();
-    } else if (!_loop.isAnimating) {
-      _loop.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _loop.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final reduce = AppScope.of(context).settings.reduceMotionFor(context);
-    final theme = Theme.of(context).textTheme;
 
-    return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(AppDimens.page, AppDimens.page, AppDimens.page, AppDimens.page),
-          child: Column(
-            children: [
-              Expanded(
-                child: Center(
+    return CafeScaffold(
+      body: Column(
+        children: [
+          CafeHeader(
+            title: l10n.howToPlay,
+            onBack: widget.firstRun ? _play : _close,
+            backTooltip: l10n.back,
+          ),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final short = constraints.maxHeight < 520;
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 360),
-                    child: AnimatedBuilder(
-                      animation: _loop,
-                      builder: (context, _) {
-                        final frame = reduce ? _still() : _pose(_loop.value);
-                        return FlowBoardView(
-                          board: frame.board,
-                          fingerCell: frame.finger,
-                          interactive: false,
-                          label: l10n.boardLabel,
-                          onDown: (_) {},
-                          onMove: (_) {},
-                          onUp: () {},
-                        );
-                      },
+                    constraints: BoxConstraints(minHeight: constraints.maxHeight - 8),
+                    child: Column(
+                      children: [
+                        NineSlice(
+                          asset: CafeAssets.panelCard,
+                          center: CafeSlices.panelCard,
+                          padding: EdgeInsets.fromLTRB(16, short ? 14 : 18, 16, short ? 14 : 18),
+                          child: Column(
+                            children: [
+                              Text.rich(
+                                TextSpan(
+                                  style: CafeFonts.baloo(size: short ? 15 : 17),
+                                  children: [
+                                    TextSpan(text: l10n.howToLine.split('waffle')[0]),
+                                    if (l10n.howToLine.contains('waffle'))
+                                      TextSpan(
+                                        text: 'waffle${l10n.howToLine.split('waffle').skip(1).join('waffle')}',
+                                        style: CafeFonts.baloo(size: short ? 15 : 17, color: AppColors.berry),
+                                      ),
+                                  ],
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                              SizedBox(height: short ? 10 : 14),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Image.asset(CafeAssets.howtoBefore, height: short ? 100 : 120),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                                    child: Icon(Icons.arrow_forward_rounded, color: AppColors.berry.withValues(alpha: 0.8)),
+                                  ),
+                                  Image.asset(CafeAssets.howtoAfter, height: short ? 100 : 120),
+                                ],
+                              ),
+                              SizedBox(height: short ? 10 : 14),
+                              _Rule(icon: CafeAssets.iconCheckWhite, badge: CafeAssets.badge1, text: l10n.howtoRuleConnect),
+                              _Rule(icon: CafeAssets.iconX, badge: CafeAssets.badge0, text: l10n.howtoRuleNoCross),
+                              _Rule(icon: CafeAssets.iconCheckWhite, badge: CafeAssets.badge2, text: l10n.howtoRuleFill),
+                            ],
+                          ),
+                        ),
+                        SizedBox(height: short ? 10 : 16),
+                        Row(
+                          children: [
+                            ChefShadow(
+                              height: short ? 90 : 110,
+                              child: Image.asset(CafeAssets.chefPoint, height: short ? 90 : 110),
+                            ),
+                            Expanded(
+                              child: NineSlice(
+                                asset: CafeAssets.panelHint,
+                                center: CafeSlices.panelHint,
+                                height: 64,
+                                padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
+                                child: Center(
+                                  child: Text(
+                                    l10n.howtoHintTip,
+                                    textAlign: TextAlign.center,
+                                    style: CafeFonts.baloo(size: 14),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: short ? 12 : 18),
+                        CafeButton(
+                          label: l10n.gotIt,
+                          onPressed: widget.firstRun ? _play : _close,
+                        ),
+                      ],
                     ),
                   ),
-                ),
-              ),
-              Text(l10n.howToLine, textAlign: TextAlign.center, style: theme.titleLarge),
-              const SizedBox(height: AppDimens.gapL),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: widget.firstRun ? _play : _close,
-                  child: Text(widget.firstRun ? l10n.play : l10n.back),
-                ),
-              ),
-            ],
+                );
+              },
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -121,52 +146,36 @@ class _HowToPlayScreenState extends State<HowToPlayScreen> with SingleTickerProv
     AnalyticsService.instance.logPlayTap(1);
     Navigator.of(context).pushReplacementNamed(AppRoutes.play, arguments: 0);
   }
-
-  _Frame _still() {
-    return _Frame(
-      board: _shown(first: _demo.flows[0].length, second: _demo.flows[1].length),
-      finger: null,
-    );
-  }
-
-  _Frame _pose(double t) {
-    final first = _demo.flows[0];
-    final second = _demo.flows[1];
-    
-    if (t < 0.05) return _Frame(board: _shown(first: 1, second: 0), finger: first.first);
-    if (t < 0.25) {
-      final count = 1 + ((t - 0.05) / 0.2 * (first.length - 1)).floor().clamp(0, first.length - 1);
-      return _Frame(board: _shown(first: count, second: 0), finger: first[count - 1]);
-    }
-    if (t < 0.35) return _Frame(board: _shown(first: first.length, second: 0), finger: null);
-    
-    if (t < 0.4) return _Frame(board: _shown(first: 0, second: 1), finger: second.first);
-    if (t < 0.6) {
-      final count = 1 + ((t - 0.4) / 0.2 * (second.length - 1)).floor().clamp(0, second.length - 1);
-      return _Frame(board: _shown(first: 0, second: count), finger: second[count - 1]);
-    }
-    if (t < 0.7) return _Frame(board: _shown(first: 0, second: second.length), finger: null);
-    
-    if (t < 0.8) return _Frame(board: _shown(first: 0, second: 0), finger: null);
-    
-    return _Frame(board: _shown(first: 0, second: 0), finger: null);
-  }
-
-  Board _shown({required int first, required int second}) {
-    return Board(
-      size: _demo.size,
-      ends: _demo.ends,
-      paths: [
-        _demo.flows[0].sublist(0, first),
-        if (second == 0) <int>[] else _demo.flows[1].sublist(0, second),
-      ],
-    );
-  }
 }
 
-class _Frame {
-  const _Frame({required this.board, this.finger});
+class _Rule extends StatelessWidget {
+  const _Rule({required this.icon, required this.badge, required this.text});
 
-  final Board board;
-  final int? finger;
+  final String icon;
+  final String badge;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 28,
+            height: 28,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Image.asset(badge, width: 28, height: 28),
+                Image.asset(icon, width: 12, height: 12),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text, style: CafeFonts.baloo(size: 14, weight: FontWeight.w600))),
+        ],
+      ),
+    );
+  }
 }

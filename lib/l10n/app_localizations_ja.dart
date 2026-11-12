@@ -161,4 +161,86 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get clearBoardYes => '消す';
+
+  @override
+  String get delicious => 'Looks delicious!';
+
+  @override
+  String get chef100 => '100 servings from the chef!';
+
+  @override
+  String get nextServing => 'Next serving';
+
+  @override
+  String get gotIt => 'Got it';
+
+  @override
+  String get resetCreamPaths => 'All cream paths will be cleared.';
+
+  @override
+  String hintsLeft(int n) {
+    return '$n hints left';
+  }
+
+  @override
+  String hintPull(String flavor, String direction) {
+    return 'Hint: Pull $flavor $direction!';
+  }
+
+  @override
+  String get flavorStrawberry => 'Strawberry';
+
+  @override
+  String get flavorMint => 'Mint';
+
+  @override
+  String get flavorLemon => 'Lemon';
+
+  @override
+  String get dirUp => 'up';
+
+  @override
+  String get dirDown => 'down';
+
+  @override
+  String get dirLeft => 'left';
+
+  @override
+  String get dirRight => 'right';
+
+  @override
+  String wafflesReady(int n) {
+    return '$n waffles ready';
+  }
+
+  @override
+  String nextLevelCue(int n) {
+    return 'Next: Level $n';
+  }
+
+  @override
+  String sizeTab(int n) {
+    return '$n×$n';
+  }
+
+  @override
+  String get playTip => 'Connect matching flavors so the waffle fills up.';
+
+  @override
+  String get howtoRuleConnect => 'Connect two dots of the same color';
+
+  @override
+  String get howtoRuleNoCross => 'Paths never cross';
+
+  @override
+  String get howtoRuleFill => 'Fill every square';
+
+  @override
+  String get howtoHintTip => 'Stuck? Tap the lightbulb!';
+
+  @override
+  String get home => 'Home';
+
+  @override
+  String get levelsBadge => 'LEVEL';
 }
