@@ -8,6 +8,8 @@ environment:
   sdk: ^3.13.2
 
 dependencies:
+  aru_mobile_kit:
+    path: ../lib/aru_mobile_kit
   audioplayers: ^6.5.1
   flutter:
     sdk: flutter
